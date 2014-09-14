@@ -93,12 +93,14 @@ Note that there is also a default delimiter of `"\r\n"`.
 ##### Byte Receiver
 The `twisted::byte_receiver` protocol parses packages in terms of N bytes. You can dynamically update the package size with `set_package_size`. Whenever N bytes were received the `bytes_received` callback is called.
 ``` cpp
-struct byte_receiver_update_test : twisted::byte_receiver<byte_receiver_update_test> {
+struct byte_receiver_update_test 
+    : twisted::byte_receiver<byte_receiver_update_test> {
     // initial package size of 2
     byte_receiver_update_test() : byte_receiver(2) {}
 
     // std::distance(begin, end) == 2
-    void bytes_received(const_buffer_iterator begin, const_buffer_iterator end) {
+    void bytes_received(const_buffer_iterator begin, 
+                        const_buffer_iterator end) {
         // there is no special send function for the byte_receiver
         send_message(begin, end);
 
@@ -110,22 +112,28 @@ struct byte_receiver_update_test : twisted::byte_receiver<byte_receiver_update_t
 ##### Mixed Receiver
 The `twisted::mixed_receiver` protocol is a combination of the `line_receiver` and the `byte_receiver`. You can activate the different modes via `set_byte_mode` and `set_line_mode`. The `mixed_receiver` offers the interfaces and callbacks from both the `line_receiver` and `byte_receiver`.
 ``` cpp
-struct mixed_receiver_test : twisted::mixed_receiver<mixed_receiver_test> {
-    // we start in line mode and set the package size to 5 and the delimiter to "\r\n\r\n"
+struct mixed_receiver_test 
+    : twisted::mixed_receiver<mixed_receiver_test> {
+    // we start in line mode 
+    // and set the package size to 5 and the delimiter to "\r\n\r\n"
     mixed_receiver_test() : mixed_receiver("\r\n\r\n") {
         set_package_size(5);
     }
 
-    void line_received(const_buffer_iterator begin, const_buffer_iterator end) {
+    void line_received(const_buffer_iterator begin, 
+                       const_buffer_iterator end) {
         send_line(begin, end);
-        // switch to byte mode - package size is 5 as set in the constructor
+        // switch to byte mode
+        // package size is 5 as set in the constructor
         set_byte_mode();
     }
 
-    void bytes_received(const_buffer_iterator begin, const_buffer_iterator end) {
+    void bytes_received(const_buffer_iterator begin, 
+                        const_buffer_iterator end) {
         send_message(begin, end);
         // switch to line mode - package size will be kept 
-        // so that we can switch back to byte mode without resetting the package size
+        // so that we can switch back to byte mode 
+        // without resetting the package size
         set_line_mode();
     }
 };
