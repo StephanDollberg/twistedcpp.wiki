@@ -76,7 +76,7 @@ The `twisted::line_receiver` implements string based delimiter parsing. The call
 struct line_receiver_echo
     : twisted::line_receiver<line_receiver_echo> {
 
-    // delimter is passed to as constructor argument to the linereciever
+    // delimter is passed as constructor argument to the linereciever
     line_receiver_echo() : line_receiver("\r\n\r\n") {}
 
     // Note: the range [begin, end) doesn't contain the delimiter
@@ -108,6 +108,28 @@ struct byte_receiver_update_test : twisted::byte_receiver<byte_receiver_update_t
 };
 ```
 ##### Mixed Receiver
+The `twisted::mixed_receiver` protocol is a combination of the `line_receiver` and the `byte_receiver`. You can activate the different modes via `set_byte_mode` and `set_line_mode`. The `mixed_receiver` offers the interfaces and callbacks from both the `line_receiver` and `byte_receiver`.
+``` cpp
+struct mixed_receiver_test : twisted::mixed_receiver<mixed_receiver_test> {
+    // we start in line mode and set the package size to 5 and the delimiter to "\r\n\r\n"
+    mixed_receiver_test() : mixed_receiver("\r\n\r\n") {
+        set_package_size(5);
+    }
+
+    void line_received(const_buffer_iterator begin, const_buffer_iterator end) {
+        send_line(begin, end);
+        // switch to byte mode - package size is 5 as set in the constructor
+        set_byte_mode();
+    }
+
+    void bytes_received(const_buffer_iterator begin, const_buffer_iterator end) {
+        send_message(begin, end);
+        // switch to line mode - package size will be kept 
+        // so that we can switch back to byte mode without resetting the package size
+        set_line_mode();
+    }
+};
+```
 
 #### Using deferreds - aka async callbacks 
 
