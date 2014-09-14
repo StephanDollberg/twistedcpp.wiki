@@ -67,12 +67,32 @@ ssl_options default_ssl_options(std::string certificate_filename,
 This function will create an options object with SSL3 enabled, the given certificate-chain file and the password for a PEM key file.
 
 #### Using predefined protocols
-
+There are already some predefined protocols that you can use to implement your application logic.
 ##### Basic Protocol
-
+This protocol provides `on_message` callback which is called whenever data is received. 
 ##### Line Receiver
+The `twisted::line_receiver` implements string based delimiter parsing. The callback `line_received` will be called whenever a stream of data is terminted with a certain delimiter.
+``` cpp
+struct line_receiver_echo
+    : twisted::line_receiver<line_receiver_echo> {
+
+    // delimter is passed to as constructor argument to the linereciever
+    line_receiver_echo() : line_receiver("\r\n\r\n") {}
+
+    // Note: the range [begin, end) doesn't contain the delimiter
+    void line_received(const_buffer_iterator begin, const_buffer_iterator end) {
+        // will send the range [begin, end) and append the delimiter
+        send_line(begin, end);
+    }
+}; 
+```
+Sending the sequence `"AAA\r\n\r\nBBB\r\n\r\nCCC"` to the above protocol would call `line_received` twice and reply with `"AAA\r\n\r\n"` and `"BBB\r\n\r\n"`.
+
+Note that there is also a default delimiter of `"\r\n"`.
 
 ##### Byte Receiver
+
+##### Mixed Receiver
 
 #### Using deferreds - aka async callbacks 
 
@@ -81,4 +101,3 @@ This function will create an options object with SSL3 enabled, the given certifi
 
 ##### Using the protocol_core
 
-##### Mixed Receiver
