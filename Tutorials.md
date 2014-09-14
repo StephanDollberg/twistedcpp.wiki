@@ -34,10 +34,38 @@ We see a lot of stuff going on here. [1] shows the basic struct/class definition
 To get our event loop running we need a reactor [4]. In [5] we tell our reactor on which ports we want to listen and which protocol should be used for each port. We also see that we pass a factory. Factories will be used to create instances of your protocol. In the next chapter factories will be explained more in depth. Finally we tell our event loop to run and accept connections [6].
 
 #### Factories
+If we take look at the declaration of the `reactor::listen_tcp` function:
+``` cpp
+template <typename ProtocolFactory>
+void listen_tcp(int port, ProtocolFactory factory);
+```
+We see that it takes a `ProtocolFactory` as shown in the first example. A `ProtocolFactory` is a simple function object that once called creates an instance of the protocol you want to use for the given port. 
+
+The `twisted::default_factory<ProtocolType>()` convenience function will create a factory that default constructs your protocol. So basically we could rewrite the first example to:
+``` cpp
+reac.listen_tcp(50000, [] () { return echo_protocol(); });
+```
+
+Custom factories, or a simple lambda, can be useful if you want to pass arguments to your protocol.
 
 #### Transport Types
+Currently there are two kinds of transport types - TCP and SSL. The respective functions are:
+``` cpp
+template <typename ProtocolFactory>
+void listen_tcp(int port, ProtocolFactory factory);
 
-#### Using deferreds - aka async callbacks 
+template <typename ProtocolFactory>
+void listen_ssl(int port, ProtocolFactory factory, ssl_options&& ssl_opts);
+```
+You already know the first one. The ssl version takes an extra argument that contains the `ssl_options`. `ssl_options` is a _typedef_ for the [`boost::asio::ssl_context`](http://www.boost.org/doc/libs/1_56_0/doc/html/boost_asio/reference/ssl__context.html). So you can configure everything that is supported there. Note that we explicitly take a rvalue-reference here as we have to take ownership of the context.
+
+The header `ssl_options.hpp` provides a convenience function `default_ssl_options`:
+``` cpp
+ssl_options default_ssl_options(std::string certificate_filename,
+                                       std::string key_filename,
+                                       std::string password);
+```
+This function will create an options object with SSL3 enabled, the given certificate-chain file and the password for a PEM key file.
 
 #### Using predefined protocols
 
@@ -46,6 +74,8 @@ To get our event loop running we need a reactor [4]. In [5] we tell our reactor 
 ##### Line Receiver
 
 ##### Byte Receiver
+
+#### Using deferreds - aka async callbacks 
 
 #### Advanced
 ##### Creating non-leaf protocols
