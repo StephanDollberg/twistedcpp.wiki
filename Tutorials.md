@@ -91,7 +91,22 @@ Sending the sequence `"AAA\r\n\r\nBBB\r\n\r\nCCC"` to the above protocol would c
 Note that there is also a default delimiter of `"\r\n"`.
 
 ##### Byte Receiver
+The `twisted::byte_receiver` protocol parses packages in terms of N bytes. You can dynamically update the package size with `set_package_size`. Whenever N bytes were received the `bytes_received` callback is called.
+``` cpp
+struct byte_receiver_update_test : twisted::byte_receiver<byte_receiver_update_test> {
+    // initial package size of 2
+    byte_receiver_update_test() : byte_receiver(2) {}
 
+    // std::distance(begin, end) == 2
+    void bytes_received(const_buffer_iterator begin, const_buffer_iterator end) {
+        // there is no special send function for the byte_receiver
+        send_message(begin, end);
+
+        // the next package size is 20
+        set_package_size(20);
+    }
+};
+```
 ##### Mixed Receiver
 
 #### Using deferreds - aka async callbacks 
