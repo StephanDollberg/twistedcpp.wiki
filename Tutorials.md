@@ -19,18 +19,18 @@ struct echo_protocol : twisted::basic_protocol<echo_protocol> {
 };
 
 int main() {
-    // [4] create a reactor/event loop
+    // [4] create a reactor/event loop
     twisted::reactor reac;
-    // [5] listen on tcp port 50000 with your echo protocol
+    // [5] listen on tcp port 50000 with your echo protocol
     reac.listen_tcp(50000, twisted::default_factory<echo_protocol>());
     // we could add more protocols here
     // [6] run all your protocols
     reac.run();
 }
 ```
-We see a lot of stuff going on here. [1] shows the basic struct/class definition on how to defined a protocol. We inherit from the most basic protocol - the `basic_protocol`. The `basic_protocol` will call the `on_message(const_buffer_iterator, const_buffer_iterator)` function whenever data is available on your connection. The the two iterators build the range that contains the data that was received [2]. In [3] we see how to reply data - by using the `send_message(iterator, iterator)` function. The two iterators here build the range that will be sent. In this example we simply send the data we received back to the sender - a simple echo protocol.
+We see a lot of stuff going on here. **[1]** shows the basic struct/class definition on how to defined a protocol. We inherit from the most basic protocol - the `basic_protocol`. The `basic_protocol` will call the `on_message(const_buffer_iterator, const_buffer_iterator)` function whenever data is available on your connection. The the two iterators build the range that contains the data that was received **[2]**. In **[3]** we see how to reply data - by using the `send_message(iterator, iterator)` function. The two iterators here build the range that will be sent. In this example we simply send the data we received back to the sender - a simple echo protocol.
 
-To get our event loop running we need a reactor [4]. In [5] we tell our reactor on which ports we want to listen and which protocol should be used for each port. We also see that we pass a factory. Factories will be used to create instances of your protocol. In the next chapter factories will be explained more in depth. Finally we tell our event loop to run and accept connections [6].
+To get our event loop running we need a reactor **[4]**. In **[5]** we tell our reactor on which ports we want to listen and which protocol should be used for each port. We also see that we pass a factory. Factories will be used to create instances of your protocol. In the next chapter factories will be explained more in depth. Finally we tell our event loop to run and accept connections **[6]**.
 
 #### Factories
 If we take look at the declaration of the `reactor::listen_tcp` function:
@@ -58,7 +58,7 @@ void listen_ssl(int port, ProtocolFactory factory, ssl_options&& ssl_opts);
 ```
 You already know the first one. The ssl version takes an extra argument that contains the `ssl_options`. `ssl_options` is a _typedef_ for the [`boost::asio::ssl_context`](http://www.boost.org/doc/libs/1_56_0/doc/html/boost_asio/reference/ssl__context.html). So you can configure everything that is supported there. Note that we explicitly take a rvalue-reference here as we have to take ownership of the context.
 
-The header `ssl_options.hpp` provides a convenience function `default_ssl_options`:
+The header `<twisted/ssl_options.hpp>` provides a convenience function `default_ssl_options`:
 ``` cpp
 ssl_options default_ssl_options(std::string certificate_filename,
                                        std::string key_filename,
@@ -73,6 +73,8 @@ This protocol provides `on_message` callback which is called whenever data is re
 ##### Line Receiver
 The `twisted::line_receiver` implements string based delimiter parsing. The callback `line_received` will be called whenever a stream of data is terminted with a certain delimiter.
 ``` cpp
+#include <twisted/byte_receiver.hpp>
+
 struct line_receiver_echo
     : twisted::line_receiver<line_receiver_echo> {
 
@@ -93,6 +95,8 @@ Note that there is also a default delimiter of `"\r\n"`.
 ##### Byte Receiver
 The `twisted::byte_receiver` protocol parses packages in terms of N bytes. You can dynamically update the package size with `set_package_size`. Whenever N bytes were received the `bytes_received` callback is called.
 ``` cpp
+#include <twisted/byte_receiver.hpp>
+
 struct byte_receiver_update_test 
     : twisted::byte_receiver<byte_receiver_update_test> {
     // initial package size of 2
@@ -109,9 +113,11 @@ struct byte_receiver_update_test
     }
 };
 ```
-##### Mixed Receiver
+##### Mixed Receiver 
 The `twisted::mixed_receiver` protocol is a combination of the `line_receiver` and the `byte_receiver`. You can activate the different modes via `set_byte_mode` and `set_line_mode`. The `mixed_receiver` offers the interfaces and callbacks from both the `line_receiver` and `byte_receiver`.
 ``` cpp
+#include <twisted/mixed_receiver.hpp>
+
 struct mixed_receiver_test 
     : twisted::mixed_receiver<mixed_receiver_test> {
     // we start in line mode 
