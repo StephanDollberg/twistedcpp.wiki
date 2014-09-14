@@ -10,25 +10,31 @@ If we have a look at the following example everything should become clear:
 #include <twisted/basic_protocol.hpp>
 #include <twisted/default_factory.hpp>
 
-// CRTP happening here
+// [1] CRTP happening here
 struct echo_protocol : twisted::basic_protocol<echo_protocol> {
-    // this message will be called once a certain amount of data received
+    // [2] this message will be called once a certain amount of data received
     void on_message(const_buffer_iterator begin, const_buffer_iterator end) { 
-        // use the send_message function to reply to your peer
+        // [3] use the send_message function to reply to your peer
         send_message(begin, end);
     }
 };
 
 int main() {
-    // create a reactor/event loop
+    // [4] create a reactor/event loop
     twisted::reactor reac;
-    // listen on tcp port 50000 with your echo protocol
+    // [5] listen on tcp port 50000 with your echo protocol
     reac.listen_tcp(50000, twisted::default_factory<echo_protocol>());
     // we could add more protocols here
-    // run all your protocols
+    // [6] run all your protocols
     reac.run();
 }
 ```
+We see a lot of stuff going on here. [1] shows the basic struct/class definition on how to defined a protocol. We inherit from the most basic protocol - the `basic_protocol`. The `basic_protocol` will call the `on_message(const_buffer_iterator, const_buffer_iterator)` function whenever data is available on your connection. The the two iterators build the range that contains the data that was received [2]. In [3] we see how to reply data - by using the `send_message(iterator, iterator)` function. The two iterators here build the range that will be sent. In this example we simply send the data we received back to the sender - a simple echo protocol.
+
+To get our event loop running we need a reactor [4]. In [5] we tell our reactor on which ports we want to listen and which protocol should be used for each port. We also see that we pass a factory. Factories will be used to create instances of your protocol. In the next chapter factories will be explained more in depth. Finally we tell our event loop to run and accept connections [6].
+
+#### Factories
+
 #### Transport Types
 
 #### Using deferreds - aka async callbacks 
