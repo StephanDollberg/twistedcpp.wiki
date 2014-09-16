@@ -165,7 +165,6 @@ void on_message(const_buffer_iterator begin,
     // do stuff
     call_from_thread([] () { call_third_party_api(); });
 }
-}
 ```
 `call` will dispatch the callable to a reactor thread. However, using `call` you can operate on the protocol instance from which you are dispatching the callable. This also means that you can send date data in the callable. The operations will also be synchronized and the lifetime of the protocol will be extended until the callback is called. Note that however your peer could have disconnected in the meantime. This means that if you are operating on the connection state(e.g.: sending data) you should check whether the connection is alive by using `is_connected`.
 ``` cpp
@@ -179,7 +178,6 @@ void on_message(const_buffer_iterator begin,
             send_message(result.begin(), result.end());
         }
     });
-}
 }
 ```
 `call_later` is basically the same as `call` just that the callable will be called after the given time has elapsed. The duration can be of either `std::chrono` or `boost::chrono` type.
