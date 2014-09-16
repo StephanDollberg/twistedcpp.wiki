@@ -146,7 +146,53 @@ struct mixed_receiver_test
 ```
 
 #### Using deferreds - aka async callbacks 
+Deferreds as they are called in twisted are callbacks that you want to have executed after a certain time or simply in a thread in the reactor thread pool.  
+Currently there are three different types of callbacks which all have some quite important differences. Their signature looks like this:
+``` cpp
+template <typename Callable, typename... Args>
+void call_from_thread(Callable&& callable, Args&&... args);
 
+template <typename Duration, typename Callable>
+void call_later(Duration duration, Callable callable);
+
+template <typename Callable>
+void call(Callable callable);
+```
+`call_from_thread` allows you to dispatch a callable to a thread in the reactor thread pool. This is useful if you want to execute something that is independent from the protocol instance you dispatched it from. Note that this also means that you may _not_ refer to any instance from the protocol in the callback. The protocol instance might no longer be alive and in addition it would not be thread safe.
+``` cpp
+void on_message(const_buffer_iterator begin,
+                const_buffer_iterator end) {
+    // do stuff
+    call_from_thread([] () { call_third_party_api(); });
+}
+}
+```
+`call` will dispatch the callable to a reactor thread. However, using `call` you can operate on the protocol instance from which you are dispatching the callable. This also means that you can send date data in the callable. The operations will also be synchronized and the lifetime of the protocol will be extended until the callback is called. Note that however your peer could have disconnected in the meantime. This means that if you are operating on the connection state(e.g.: sending data) you should check whether the connection is alive by using `is_connected`.
+``` cpp
+void on_message(const_buffer_iterator begin,
+                const_buffer_iterator end) {
+    // do stuff
+    call([this] () { 
+        auto result = call_third_party_api();
+        // if peer is still connected forward to peer
+        if(is_connected()) {
+            send_message(result.begin(), result.end());
+        }
+    });
+}
+}
+```
+`call_later` is basically the same as `call` just that the callable will be called after the given time has elapsed. The duration can be of either `std::chrono` or `boost::chrono` type.
+``` cpp
+void on_message(const_buffer_iterator begin,
+                const_buffer_iterator end) {
+    // do stuff
+    // wait 10 seconds before calling the api
+    call_later(std::chrono::seconds(10), [this] () { 
+        // same as in `call`
+    });
+}
+```
 #### Advanced
 ##### Creating non-leaf protocols
 
