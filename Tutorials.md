@@ -197,16 +197,20 @@ void on_message(const_buffer_iterator begin,
 ##### Creating non-leaf protocols
 So far we have only implemented application layer protocols - leaf protocols - that implement application logic and from which won't be inherited from. For better encapsulation you can also implement non-leaf protocols like `line_receiver` or the `byte_receiver`. You only need to keep the CRTP pattern alive and provide your new interface functions. Let's have a look at an imaginary json protocol that sends an receives data as a json encoded string delimited by a linefeed. We do also use a magic json library.
 ``` cpp 
-// CRTP: take child protocol type as template argument and pass it to the parent
+// CRTP: take child protocol type as template argument 
+//  and pass it to the parent
 template <typename ChildProtocol>
-class json_receiver : public twisted::line_receiver<ChildProtocol> {
+struct json_receiver : public twisted::line_receiver<ChildProtocol> {
     // set our line delimiter
     json_receiver() : line_receiver("\n") {}
 
-    void line_received(const_buffer_iterator begin, const_buffer_iterator end) {
+    void line_received(const_buffer_iterator begin,
+                       const_buffer_iterator end) {
         JsonMapType json_map = json::decode(begin, end);
-        // this provides the json_received interface function for the child protocols
-        // Note that it is important to use `this_protocol()` to resolve the CRTP
+        // this provides the json_received interface 
+        //  function for the child protocols
+        // Note that it is important to use `this_protocol()` 
+        //  to resolve the CRTP
         this_protocol().json_received(json_map);
     }
 
