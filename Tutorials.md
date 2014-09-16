@@ -230,4 +230,25 @@ struct application_logic : json_receiver<application_logic> {
 ```
 This provides a clear separation of application and protocol logic.
 ##### The buffer interface - aka using the protocol_core
+In the previous example we had stateless non-leaf protocols. However, there are cases where you have to save buffer data till a complete application protocol is received, be it a certain number of bytes or a line. To avoid copying all the received data to a buffer on your layer from the basic protocol you can directly use the buffer interface. This means that you provide the buffer to which the socket will read data. The building block to use the buffer interface is the `protocol_core`. That's the place where all the logic from connecting to receiving data is implemented.  
+The most simple example is actually the implementation of the `basic_protocol`. :
+``` cpp
+#include <twisted/protocol_core.hpp>
 
+// CRTP as before + the buffer type `std::vector<char>`
+template <typename ChildProtocol>
+class basic_protocol : public protocol_core<ChildProtocol, std::vector<char>> {
+public:
+    typedef std::vector<char> buffer_type;
+
+    basic_protocol() : _read_buffer(/* initial buffer size */) {}
+
+    // the two interface functions you need to provide
+    buffer_type& read_buffer() { return _read_buffer; }
+    const buffer_type& read_buffer() const { return _read_buffer; }
+
+private:
+    std::vector<char> _read_buffer;
+};
+``` 
+You see that we provide a const and non-const overload of the `read_buffer` function. The returned buffer needs to support `begin` and `end` member functions and needs to represent a continuous memory range.
