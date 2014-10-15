@@ -64,7 +64,7 @@ ssl_options default_ssl_options(std::string certificate_filename,
                                        std::string key_filename,
                                        std::string password);
 ```
-This function will create an options object with SSL3 enabled, the given certificate-chain file and the password for a PEM key file.
+This function will create an options object with SSL2/3 disabled and TLS enabled, the given certificate-chain file and the password for a PEM key file.
 
 #### Using predefined protocols
 There are already some predefined protocols that you can use to implement your application logic.
