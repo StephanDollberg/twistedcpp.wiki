@@ -252,3 +252,23 @@ private:
 };
 ``` 
 You see that we provide a const and non-const overload of the `read_buffer` function. The returned buffer needs to support `begin` and `end` member functions and needs to represent a continuous memory range.
+
+##### forward
+Assume that you have a reference/pointer to another client object in one of your client objects and you want to send something from one client to another client. In this case you may absolutely _not_ use `send_message`. Instead use the member-function:
+``` cpp
+template <typename Iter>
+void forward(const protocol_core& other, Iter begin, Iter end);
+```
+This will then send the data in the range from `begin` to `end` to the other client. Note that the function will only return after the data has been sent so you don't need to copy any buffers. However, this call is not thread safe so you can't use this pattern if your reactor is running with more than one thread.
+
+``` cpp
+struct proxy : twisted::basic_protocol<proxy> {
+    
+    // ...
+
+    void on_message(const_buffer_iterator begin,
+                    const_buffer_iterator end) {
+        forward(other_client, begin, end);
+    }
+}
+```
