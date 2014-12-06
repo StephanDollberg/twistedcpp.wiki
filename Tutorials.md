@@ -73,7 +73,7 @@ This protocol provides `on_message` callback which is called whenever data is re
 ##### Line Receiver
 The `twisted::line_receiver` implements string based delimiter parsing. The callback `line_received` will be called whenever a stream of data is terminted with a certain delimiter.
 ``` cpp
-#include <twisted/byte_receiver.hpp>
+#include <twisted/line_receiver.hpp>
 
 struct line_receiver_echo
     : twisted::line_receiver<line_receiver_echo> {
