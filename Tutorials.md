@@ -22,7 +22,7 @@ int main() {
     // [4] create a reactor/event loop
     twisted::reactor reac;
     // [5] listen on tcp port 50000 with your echo protocol
-    reac.listen_tcp(50000, twisted::default_factory<echo_protocol>());
+    reac.listen_tcp<echo_protocol>(50000);
     // we could add more protocols here
     // [6] run all your protocols
     reac.run();
@@ -30,31 +30,24 @@ int main() {
 ```
 We see a lot of stuff going on here. **[1]** shows the basic struct/class definition on how to defined a protocol. We inherit from the most basic protocol - the `basic_protocol`. The `basic_protocol` will call the `on_message(const_buffer_iterator, const_buffer_iterator)` function whenever data is available on your connection. The the two iterators build the range that contains the data that was received **[2]**. In **[3]** we see how to reply data - by using the `send_message(iterator, iterator)` function. The two iterators here build the range that will be sent. In this example we simply send the data we received back to the sender - a simple echo protocol.
 
-To get our event loop running we need a reactor **[4]**. In **[5]** we tell our reactor on which ports we want to listen and which protocol should be used for each port. We also see that we pass a factory. Factories will be used to create instances of your protocol. In the next chapter factories will be explained more in depth. Finally we tell our event loop to run and accept connections **[6]**.
+To get our event loop running we need a reactor **[4]**. In **[5]** we tell our reactor on which ports we want to listen and which protocol should be used for each port. Finally we tell our event loop to run and accept connections **[6]**.
 
-#### Factories
+#### Passing arguments
 If we take look at the declaration of the `reactor::listen_tcp` function:
 ``` cpp
-template <typename ProtocolFactory>
-void listen_tcp(int port, ProtocolFactory factory);
+template <typename ProtocolType, typename... Args>
+void listen_tcp(int port, Args&&... args);
 ```
-We see that it takes a `ProtocolFactory` as shown in the first example. A `ProtocolFactory` is a simple function object that once called creates an instance of the protocol you want to use for the given port. 
-
-The `twisted::default_factory<ProtocolType>()` convenience function will create a factory that default constructs your protocol. So basically we could rewrite the first example to:
-``` cpp
-reac.listen_tcp(50000, [] () { return echo_protocol(); });
-```
-
-Custom factories, or a simple lambda, can be useful if you want to pass arguments to your protocol.
+We see that it takes a variadic template parameter pack. The passed arguments will be passed to the protocol constructor whenever a new instance is created.
 
 #### Transport Types
 Currently there are two kinds of transport types - TCP and SSL. The respective functions are:
 ``` cpp
-template <typename ProtocolFactory>
-void listen_tcp(int port, ProtocolFactory factory);
+template <typename ProtocolType, typename... Args>
+void listen_tcp(int port, Args&&... args);
 
-template <typename ProtocolFactory>
-void listen_ssl(int port, ProtocolFactory factory, ssl_options&& ssl_opts);
+template <typename ProtocolType, typename... Args>
+void listen_ssl(int port, ssl_options&& ssl_opts, Args&&... args);
 ```
 You already know the first one. The ssl version takes an extra argument that contains the `ssl_options`. `ssl_options` is a _typedef_ for the [`boost::asio::ssl_context`](http://www.boost.org/doc/libs/1_56_0/doc/html/boost_asio/reference/ssl__context.html). So you can configure everything that is supported there. Note that we explicitly take a rvalue-reference here as we have to take ownership of the context.
 
